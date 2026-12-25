@@ -13,7 +13,7 @@ class Settings(BaseSettings):
 
     data_dir: Path = PROJECT_ROOT / "data"
 
-    allowed_extentions: frozenset[str] = frozenset({".md", ".txt"})
+    allowed_extensions: frozenset[str] = frozenset({".md", ".txt"})
 
 
 settings = Settings()
