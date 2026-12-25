@@ -1,6 +1,8 @@
-from pydantic import BaseModel
 from typing import Literal
 
+from pydantic import BaseModel
+
+
 class HealthResponse(BaseModel):
-    status: Literal["ok","unavailable"]
-    failed_check:str | None = None
+    status: Literal["ok", "unavailable"]
+    failed_check: str | None = None
