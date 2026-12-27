@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     "fastapi[standard]>=0.168.4",
+    "langchain-google-genai>=4.6.1",
     "langchain-text-splitters>=1.2.0",
     "vercel-blob>=0.6.6",
 ]

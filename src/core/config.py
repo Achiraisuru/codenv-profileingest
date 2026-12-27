@@ -20,5 +20,10 @@ class Settings(BaseSettings):
 
     allowed_extensions: frozenset[str] = frozenset({".md", ".txt"})
 
+    # Gemini: used for embeddings now, and for answers later
+    gemini_api_key: SecretStr
+    embedding_model: str
+    embedding_dimensions: int
+
 
 settings = Settings()
