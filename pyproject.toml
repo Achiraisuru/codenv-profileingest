@@ -1,10 +1,11 @@
 [project]
 name = "codenv-profileingest"
 version = "0.1.0"
-description = "Add your description here"
+description = "FastAPI RAG backend template for a portfolio chatbot"
+license = "MIT"
 readme = "README.md"
 authors = [
-    { name = "achiraisuru", email = "achiraisuru@gmail.com" }
+    { name = "achiraisuru" }
 ]
 requires-python = ">=3.14"
 dependencies = [
@@ -41,3 +42,23 @@ prepend_sys_path = ["."]
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "--import-mode=importlib --strict-markers"
+
+[tool.ruff.lint]
+select = [
+    "E",   # style errors
+    "F",   # unused or undefined names
+    "I",   # import order
+    "B",   # likely bugs
+    "UP",  # outdated Python syntax
+    "SIM", # needless complexity
+    "S",   # security problems
+    "RUF", # Ruff's own checks
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"] # tests use assert
+
+[tool.mypy]
+strict = true
+files = ["src", "migrations", "tests"]
+plugins = ["pydantic.mypy"]
