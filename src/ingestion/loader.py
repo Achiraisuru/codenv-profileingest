@@ -55,11 +55,6 @@ def is_supported(source: str) -> bool:
     )
 
 
-def get_source_id(path: PurePosixPath) -> str:
-    """Use the top folder name, or the filename if the file is not in a folder."""
-    return path.parts[0] if len(path.parts) > 1 else path.stem
-
-
 def build_document(source: str, raw: bytes) -> SourceDocument:
     """Turn a file's bytes into a SourceDocument."""
     path = PurePosixPath(source)
@@ -69,7 +64,6 @@ def build_document(source: str, raw: bytes) -> SourceDocument:
 
     return SourceDocument(
         source=source,
-        source_id=get_source_id(path),
         file_type=path.suffix.lower().lstrip("."),
         text=text,
         content_hash=hashlib.sha256(raw).hexdigest(),

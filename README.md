@@ -1,8 +1,12 @@
 # Portfolio RAG Backend Template
 
-A FastAPI backend template for asking questions about portfolios written in
-Markdown or plain text. It reads your files, splits them into sections, turns
-each section into a vector with Gemini, and stores the vectors in Postgres.
+A FastAPI backend template for building a chatbot that answers questions about
+you, based on your own portfolio. It reads your Markdown or plain text files,
+splits them into sections, turns each section into a vector with Gemini, and
+stores the vectors in Postgres.
+
+Each deployment is for one person: everything in your storage is treated as one
+portfolio.
 
 Your portfolio files stay in your own private storage. This repository contains
 only code and a made-up sample portfolio.
@@ -32,7 +36,7 @@ This template is still being built.
 
 > **Privacy:** on Gemini's free tier, Google may use the text you send to
 > improve its products. Turn on billing for your Gemini project before you use
-> real portfolios.
+> your real portfolio.
 
 ## Setup
 
@@ -61,7 +65,6 @@ Open `.env` and fill in your values:
 | `DATABASE_URL` | Yes | Postgres address, starting with `postgresql://` |
 | `SOURCE_TYPE` | No | `local` reads `data/` (default), `blob` reads Vercel Blob |
 | `BLOB_READ_WRITE_TOKEN` | For `blob` | Read-write token of your Blob store |
-| `TEST_DATABASE_URL` | For tests | A separate, empty Postgres database |
 | `LOG_LEVEL` | No | `DEBUG`, `INFO` (default), `WARNING` or `ERROR` |
 
 Never commit `.env`. It contains your passwords and keys.
@@ -111,14 +114,15 @@ Built with FastAPI and PostgreSQL.
 
 - Use `#` for the name, `##` for sections, and `###` for each job or project.
 - Leave a space after the `#` marks.
-- For one person with several files, put the files in one folder, such as
-  `jane/skills.md` and `jane/projects.md`.
+- Use one file or several, such as `about.md` and `projects.md`. Folders are
+  optional and only help you stay organised.
+- Only add files about yourself. The chatbot treats all of them as yours.
 
 ### Where to put the files
 
 - **Testing on your computer:** put them in `data/` and set `SOURCE_TYPE=local`.
-  Do not commit real portfolios to a public repository.
-- **Real portfolios:** upload them to a **private** Vercel Blob store, set
+  Do not commit your real portfolio to a public repository.
+- **Your real portfolio:** upload the files to a **private** Vercel Blob store, set
   `SOURCE_TYPE=blob` and add `BLOB_READ_WRITE_TOKEN`.
 
 To see which files are found:
@@ -149,15 +153,12 @@ To undo the latest migration, run `uv run alembic downgrade -1`.
 
 ### Running the tests
 
-The tests need their own empty Postgres database with pgvector available, such
-as a second Neon project. They create and drop tables, so never use your real
-database. Set `TEST_DATABASE_URL` in `.env`, then run:
-
 ```bash
 uv run pytest
 ```
 
-The tests never call Gemini.
+The tests need no setup. They use made-up settings and never connect to your
+database or call Gemini.
 
 ## Troubleshooting
 

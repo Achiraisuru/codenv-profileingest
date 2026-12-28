@@ -25,5 +25,8 @@ class Settings(BaseSettings):
     embedding_model: str
     embedding_dimensions: int
 
+    # Postgres with pgvector
+    database_url: SecretStr
+
 
 settings = Settings()

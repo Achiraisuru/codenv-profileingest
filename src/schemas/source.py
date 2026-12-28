@@ -5,7 +5,6 @@ from pydantic import BaseModel, Field
 
 class SourceDocument(BaseModel):
     source: str
-    source_id: str
     file_type: str
     metadata: dict[str, Any] = Field(default_factory=dict)
     text: str
