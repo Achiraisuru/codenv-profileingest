@@ -11,6 +11,7 @@ dependencies = [
     "fastapi[standard]>=0.168.4",
     "langchain-google-genai>=4.6.1",
     "langchain-text-splitters>=1.2.0",
+    "pydantic-settings>=2.16.4",
     "vercel-blob>=0.6.6",
 ]
 
