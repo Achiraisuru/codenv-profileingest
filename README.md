@@ -21,8 +21,10 @@ This template is still being built.
 | Clean and split text into chunks | Ready |
 | Create embeddings with Gemini | Ready |
 | Database tables and health checks | Ready |
-| Ingestion pipeline and GitHub Action | Not ready yet |
-| Question answering API | Not ready yet |
+| Ingestion pipeline | Ready |
+| GitHub Actions (ingestion and CI) | Not ready yet |
+| Question answering API | Ready |
+| Login and rate limits | Not ready yet |
 
 ## What you need
 
@@ -60,6 +62,7 @@ Open `.env` and fill in your values:
 | Variable | Required | Description |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Yes | Your Gemini API key |
+| `CHAT_MODEL` | Yes | Gemini model that writes the answers, such as `gemini-3.5-flash-lite` |
 | `EMBEDDING_MODEL` | Yes | Keep `gemini-embedding-001` |
 | `EMBEDDING_DIMENSIONS` | Yes | Vector size. Keep `1536` |
 | `DATABASE_URL` | Yes | Postgres address, starting with `postgresql://` |
@@ -131,14 +134,72 @@ To see which files are found:
 uv run python -c "from src.ingestion.loader import load_documents; print(load_documents().model_dump_json(indent=2))"
 ```
 
+## Saving your files to the database
+
+Run this after you add, change or delete files:
+
+```bash
+uv run python -m src.ingestion.pipeline
+```
+
+It makes the database match your files:
+
+- New and changed files are embedded and saved.
+- Unchanged files are skipped, so you do not pay for them again.
+- Deleted files are removed from the database.
+- If a file cannot be read, its earlier version is kept and the command fails.
+
+The database matches the source in `SOURCE_TYPE`. If you switch between `local`
+and `blob`, the next run replaces the files from the other source.
+
+## Asking questions
+
+Save your files to the database first, then start the API and send a question:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/v1/query \
+  -H "Content-Type: application/json" \
+  -d '{"question": "What databases does John know?"}'
+```
+
+```json
+{
+  "answer": "John Doe knows PostgreSQL, MySQL, and MongoDB.",
+  "sources": [
+    {
+      "source": "content.md",
+      "section": "John Doe – Software Engineer > Technical Skills"
+    }
+  ]
+}
+```
+
+Answers use only your portfolio. If it does not contain the answer, the API says
+so and `sources` is empty. Questions can have up to 500 characters.
+
+> **Do not put the API on the public internet yet.** It has no login or rate
+> limits, so anyone could use up your Gemini credits.
+
 ## Changing the embedding model
 
 Vectors from different models cannot be compared. If you change
 `EMBEDDING_MODEL` or `EMBEDDING_DIMENSIONS`, every file must be embedded again.
+The next ingestion run does this for a new model name.
 A different vector size also needs a migration that changes the
 `chunks.embedding` column.
 
 ## Development
+
+### Checking your code
+
+```bash
+uv run ruff check --fix .
+uv run ruff format .
+uv run mypy
+```
+
+[Ruff](https://docs.astral.sh/ruff/) checks and formats the code, and
+[mypy](https://mypy.readthedocs.io) checks the types.
 
 ### Changing the database schema
 
@@ -173,12 +234,14 @@ database or call Gemini.
 ## Project structure
 
 ```text
+.github/workflows/  ingestion workflow
 src/
 ├── api/routes/   API endpoints
 ├── core/         settings and logging
 ├── db/           database connection, tables and queries
-├── ingestion/    load, clean and split files
-├── providers/    Gemini embeddings
+├── ingestion/    load, clean, split and save files
+├── providers/    Gemini embeddings and answers
+├── rag/          find chunks and answer questions
 └── schemas/      data models
 data/             sample portfolio for local testing
 migrations/       database schema changes (Alembic)
