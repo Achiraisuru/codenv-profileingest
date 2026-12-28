@@ -55,3 +55,15 @@ class ChunkRow(Base):
     )
 
     document: Mapped[DocumentRow] = relationship(back_populates="chunks")
+
+
+class QuestionCountRow(Base):
+    """How many questions were asked in one minute or day."""
+
+    __tablename__ = "question_counts"
+
+    key: Mapped[str] = mapped_column(primary_key=True)
+    window_start: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), primary_key=True
+    )
+    count: Mapped[int]

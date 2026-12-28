@@ -20,13 +20,16 @@ class Settings(BaseSettings):
 
     allowed_extensions: frozenset[str] = frozenset({".md", ".txt"})
 
-    # Gemini: used for embeddings now, and for answers later
+    # Gemini: used for embeddings and answers
     gemini_api_key: SecretStr
     embedding_model: str
     embedding_dimensions: int
 
     # Postgres with pgvector
     database_url: SecretStr
+
+    # Websites whose visitors may use the API
+    allowed_origins: list[str] = []
 
 
 settings = Settings()
