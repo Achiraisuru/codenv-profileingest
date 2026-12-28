@@ -4,6 +4,10 @@ import os
 os.environ.update(
     DATABASE_URL="postgresql://test:test@localhost:1/test",
     GEMINI_API_KEY="test",
+    CHAT_MODEL="test-model",
     EMBEDDING_MODEL="test-model",
     EMBEDDING_DIMENSIONS="1536",
+    ALLOWED_ORIGINS='["https://portfolio.example"]',
+    QUESTIONS_PER_MINUTE="10",
+    QUESTIONS_PER_DAY="500",
 )

@@ -1,12 +1,9 @@
-from typing import Any
-
 from pydantic import BaseModel, Field
 
 
 class SourceDocument(BaseModel):
     source: str
     file_type: str
-    metadata: dict[str, Any] = Field(default_factory=dict)
     text: str
     content_hash: str
 
