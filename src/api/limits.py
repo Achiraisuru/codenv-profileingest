@@ -1,0 +1,46 @@
+from datetime import UTC, datetime, timedelta
+
+from fastapi import HTTPException, Request, status
+
+from src.core.chat_config import chat_settings
+from src.db.question_counts import add_question, delete_counts_before
+from src.db.session import SessionLocal
+
+
+def get_visitor_ip(request: Request) -> str:
+    """Read the visitor's IP. Vercel sets this header, so it cannot be faked."""
+    client = request.client.host if request.client else "unknown"
+    return request.headers.get("x-forwarded-for", client)
+
+
+def too_many_questions(message: str, retry_after: timedelta) -> HTTPException:
+    return HTTPException(
+        status.HTTP_429_TOO_MANY_REQUESTS,
+        message,
+        headers={"Retry-After": str(int(retry_after.total_seconds()) + 1)},
+    )
+
+
+def check_question_limits(request: Request) -> None:
+    """Count this question, and stop it if a limit is reached."""
+    now = datetime.now(UTC)
+    minute = now.replace(second=0, microsecond=0)
+    day = minute.replace(hour=0, minute=0)
+
+    # Raising an error undoes the count, so refused questions do not use up the day
+    with SessionLocal.begin() as session:
+        visitor_total = add_question(session, get_visitor_ip(request), minute)
+        if visitor_total > chat_settings.questions_per_minute:
+            raise too_many_questions(
+                "Too many questions. Try again in a minute.",
+                minute + timedelta(minutes=1) - now,
+            )
+
+        day_total = add_question(session, "all", day)
+        if day_total > chat_settings.questions_per_day:
+            raise too_many_questions(
+                "The daily question limit is reached. Try again tomorrow.",
+                day + timedelta(days=1) - now,
+            )
+        if day_total == 1:
+            delete_counts_before(session, day)
