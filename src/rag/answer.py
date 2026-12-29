@@ -4,6 +4,7 @@ from src.db.repository import SearchResult, search_chunks
 from src.db.session import SessionLocal
 from src.providers.embeddings import embed_query
 from src.providers.llm import generate_answer, stream_answer
+from src.providers.tracing import QuestionTrace, trace_question
 from src.schemas.query import QueryResponse, Source
 
 INSTRUCTIONS = """\
@@ -40,11 +41,19 @@ def build_prompt(question: str, results: list[SearchResult]) -> str:
     return f"Portfolio sections:\n\n{sections}\n\nQuestion:\n{question}"
 
 
-def find_chunks(question: str) -> list[SearchResult]:
+def find_chunks(question: str, trace: QuestionTrace) -> list[SearchResult]:
     """Find the chunks closest in meaning to the question."""
-    vector = embed_query(question)
-    with SessionLocal() as session:
-        return search_chunks(session, vector)
+    with trace.search(question) as step:
+        vector = embed_query(question)
+        with SessionLocal() as session:
+            results = search_chunks(session, vector)
+        step.update(
+            output=[
+                {"source": r.source, "section": r.section, "score": r.score}
+                for r in results
+            ]
+        )
+    return results
 
 
 def get_sources(results: list[SearchResult], used_sections: list[int]) -> list[Source]:
@@ -58,22 +67,29 @@ def get_sources(results: list[SearchResult], used_sections: list[int]) -> list[S
 
 def answer_question(question: str) -> QueryResponse:
     """Answer a question in one piece."""
-    results = find_chunks(question)
-    reply = generate_answer(INSTRUCTIONS, build_prompt(question, results))
-    return QueryResponse(
-        answer=reply.answer, sources=get_sources(results, reply.used_sections)
-    )
+    with trace_question(question) as trace:
+        results = find_chunks(question, trace)
+        reply = generate_answer(
+            INSTRUCTIONS, build_prompt(question, results), trace.callbacks()
+        )
+        trace.set_answer(reply.answer)
+        return QueryResponse(
+            answer=reply.answer, sources=get_sources(results, reply.used_sections)
+        )
 
 
-def stream_question(
-    question: str, results: list[SearchResult]
-) -> Iterator[str | list[Source]]:
+def stream_question(question: str) -> Iterator[str | list[Source]]:
     """Return new pieces of the answer as they arrive, then the sources."""
-    sent = 0
-    used_sections: list[int] = []
-    for reply in stream_answer(INSTRUCTIONS, build_prompt(question, results)):
-        if len(reply.answer) > sent:
-            yield reply.answer[sent:]
-            sent = len(reply.answer)
-        used_sections = reply.used_sections
-    yield get_sources(results, used_sections)
+    with trace_question(question) as trace:
+        results = find_chunks(question, trace)
+        answer = ""
+        used_sections: list[int] = []
+        for reply in stream_answer(
+            INSTRUCTIONS, build_prompt(question, results), trace.callbacks()
+        ):
+            if len(reply.answer) > len(answer):
+                yield reply.answer[len(answer) :]
+                answer = reply.answer
+            used_sections = reply.used_sections
+        trace.set_answer(answer)
+        yield get_sources(results, used_sections)

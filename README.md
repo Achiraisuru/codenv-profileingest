@@ -26,6 +26,8 @@ one person's portfolio.
 - **Private content:** files are read from a private Vercel Blob store, or from a
   local folder during development.
 - **Cost control:** per-visitor and daily question limits, stored in Postgres.
+- **Tracing:** optional [Langfuse](https://langfuse.com) traces with the search
+  results, token usage, cost and latency of each question.
 - **Tooling:** Alembic migrations, Ruff, strict mypy, pytest and GitHub Actions.
 
 ## Architecture
@@ -88,6 +90,10 @@ Settings are read from environment variables, or from `.env` during development.
 | `ALLOWED_ORIGINS` | `[]` | JSON list of origins allowed by CORS, such as `["https://example.com"]` |
 | `QUESTIONS_PER_MINUTE` | `10` | Question limit per visitor |
 | `QUESTIONS_PER_DAY` | `500` | Question limit across all visitors |
+| `LANGFUSE_PUBLIC_KEY` | None | Langfuse public key. Tracing is off without both keys |
+| `LANGFUSE_SECRET_KEY` | None | Langfuse secret key |
+| `LANGFUSE_BASE_URL` | `https://cloud.langfuse.com` | Langfuse region or self-hosted URL |
+| `LANGFUSE_TRACING_ENVIRONMENT` | `development` | Environment shown in Langfuse, such as `production` |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` or `ERROR` |
 
 > [!IMPORTANT]
@@ -238,6 +244,16 @@ The template is designed for [Vercel](https://vercel.com/docs/frameworks/backend
    `uv run alembic upgrade head`.
 3. Deploy, then confirm that `/health/ready` returns `200`.
 
+### Tracing
+
+To record questions in Langfuse, create a project and set `LANGFUSE_PUBLIC_KEY`
+and `LANGFUSE_SECRET_KEY`. Each question becomes one trace, with the sections found,
+the Gemini call and any error. Ingestion is not traced.
+
+Traces are sent before the request ends, because Vercel can pause the process
+afterwards. If Langfuse is unreachable, answers still work, but requests take up to
+three seconds longer.
+
 ### Security
 
 - The query endpoints are public by design. CORS restricts browsers only, so the
@@ -246,6 +262,8 @@ The template is designed for [Vercel](https://vercel.com/docs/frameworks/backend
   overwrites. On other platforms, make sure that clients cannot set it.
 - Visitor IP addresses are stored for rate limiting, and deleted when the first
   question of the next day (UTC) arrives.
+- With tracing on, questions, answers and portfolio sections are sent to Langfuse.
+  IP addresses are not. Mention this in the site's privacy notice.
 
 ## Development
 
@@ -272,7 +290,7 @@ src/
 ├── core/         Configuration and logging
 ├── db/           Models, sessions and queries
 ├── ingestion/    Loading, cleaning, chunking and synchronisation
-├── providers/    Gemini clients
+├── providers/    Gemini and Langfuse clients
 ├── rag/          Retrieval and answer generation
 └── schemas/      Request, response and domain models
 migrations/       Alembic migrations

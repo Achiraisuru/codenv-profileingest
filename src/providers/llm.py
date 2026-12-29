@@ -1,6 +1,7 @@
 from collections.abc import Iterator
 from functools import lru_cache
 
+from langchain_core.callbacks import BaseCallbackHandler
 from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel, Field
 
@@ -29,19 +30,29 @@ def get_client() -> ChatGoogleGenerativeAI:
     )
 
 
-def generate_answer(instructions: str, prompt: str) -> LLMAnswer:
+def generate_answer(
+    instructions: str, prompt: str, callbacks: list[BaseCallbackHandler]
+) -> LLMAnswer:
     """Ask Gemini, and return its reply in a fixed format."""
     model = get_client().with_structured_output(LLMAnswer, method="json_schema")
-    reply = model.invoke([("system", instructions), ("human", prompt)])
+    reply = model.invoke(
+        [("system", instructions), ("human", prompt)],
+        config={"callbacks": callbacks, "run_name": "generate-answer"},
+    )
     return LLMAnswer.model_validate(reply)
 
 
-def stream_answer(instructions: str, prompt: str) -> Iterator[LLMAnswer]:
+def stream_answer(
+    instructions: str, prompt: str, callbacks: list[BaseCallbackHandler]
+) -> Iterator[LLMAnswer]:
     """Ask Gemini, and return its reply so far each time more of it arrives."""
     # A dict schema, because an unfinished reply cannot be a complete LLMAnswer
     schema = LLMAnswer.model_json_schema()
     model = get_client().with_structured_output(schema, method="json_schema")
-    for reply in model.stream([("system", instructions), ("human", prompt)]):
+    for reply in model.stream(
+        [("system", instructions), ("human", prompt)],
+        config={"callbacks": callbacks, "run_name": "generate-answer"},
+    ):
         partial = dict(reply or {})
         yield LLMAnswer(
             answer=partial.get("answer") or "",

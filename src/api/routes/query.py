@@ -2,15 +2,15 @@ import json
 import logging
 from collections.abc import Generator, Iterator
 from contextlib import contextmanager
+from itertools import chain
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
 
 from src.api.limits import check_question_limits
-from src.db.repository import SearchResult
-from src.rag.answer import answer_question, find_chunks, stream_question
-from src.schemas.query import QueryRequest, QueryResponse
+from src.rag.answer import answer_question, stream_question
+from src.schemas.query import QueryRequest, QueryResponse, Source
 
 router = APIRouter(tags=["query"])
 
@@ -49,9 +49,9 @@ def format_event(name: str, data: object) -> str:
     return f"event: {name}\ndata: {json.dumps(data)}\n\n"
 
 
-def answer_events(question: str, results: list[SearchResult]) -> Iterator[str]:
+def answer_events(parts: Iterator[str | list[Source]]) -> Iterator[str]:
     try:
-        for part in stream_question(question, results):
+        for part in parts:
             if isinstance(part, str):
                 yield format_event("text", part)
             else:
@@ -74,10 +74,12 @@ def query_stream(body: QueryRequest, request: Request) -> StreamingResponse:
     """
     with hide_error_details():
         check_question_limits(request)
-        results = find_chunks(body.question)
+        parts = stream_question(body.question)
+        # Wait for the first part, so that early errors still return a 503
+        first = next(parts)
 
     return StreamingResponse(
-        answer_events(body.question, results),
+        answer_events(chain([first], parts)),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache"},
     )
