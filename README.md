@@ -2,8 +2,7 @@
 
 # Portfolio RAG API
 
-**A production-ready FastAPI template for adding a grounded, citation-backed AI
-chatbot to your portfolio site.**
+**A production-ready FastAPI template for adding a grounded, citation-backed AI chatbot to your portfolio site.**
 
 [![CI](https://github.com/Achiraisuru/codenv-profileingest/actions/workflows/ci.yml/badge.svg)](https://github.com/Achiraisuru/codenv-profileingest/actions/workflows/ci.yml)
 [![Coverage](https://github.com/Achiraisuru/codenv-profileingest/raw/badges/coverage.svg)](https://github.com/Achiraisuru/codenv-profileingest/actions/workflows/ci.yml)
@@ -14,7 +13,8 @@ chatbot to your portfolio site.**
 
 Portfolio RAG API indexes Markdown and text files in Postgres with pgvector, and
 uses Gemini to answer visitors' questions with citations. Each deployment serves
-one person's portfolio.
+one person's portfolio, and you can [deploy your own](#deployment) in under 30
+minutes.
 
 ## Table of contents
 
@@ -65,7 +65,7 @@ handles questions only and never modifies the indexed content.
 - [uv](https://docs.astral.sh/uv/getting-started/installation/)
 - A [Gemini API key](https://aistudio.google.com/apikey)
 - A Postgres database with [pgvector](https://github.com/pgvector/pgvector), such
-  as [Neon](https://neon.com)
+  as [Neon](https://neon.com) or [Supabase](https://supabase.com)
 
 ### Installation
 
@@ -120,6 +120,10 @@ Settings are read from environment variables, or from `.env` during development.
 > [!IMPORTANT]
 > On Gemini's free tier, Google may use submitted content to improve its
 > products. Enable billing before indexing personal data.
+
+> [!NOTE]
+> On Supabase, set `DATABASE_URL` to the **Transaction pooler** connection string,
+> because the direct connection requires IPv6 by default.
 
 ## Usage
 
@@ -301,6 +305,9 @@ three seconds longer.
   overwrites. On other platforms, make sure that clients cannot set it.
 - Visitor IP addresses are stored for rate limiting, and deleted when the first
   question of the next day (UTC) arrives.
+- The migrations enable row-level security without policies, so public APIs such as
+  Supabase's Data API cannot read the tables. Use the same database role for the
+  migrations and the app.
 - With tracing on, questions, answers and portfolio sections are sent to Langfuse.
   IP addresses are not. Mention this in the site's privacy notice.
 
