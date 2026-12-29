@@ -6,7 +6,7 @@
 chatbot to your portfolio site.**
 
 [![CI](https://github.com/Achiraisuru/codenv-profileingest/actions/workflows/ci.yml/badge.svg)](https://github.com/Achiraisuru/codenv-profileingest/actions/workflows/ci.yml)
-[![Coverage](https://codecov.io/gh/Achiraisuru/codenv-profileingest/branch/main/graph/badge.svg?token=3H2Z2F1XO2)](https://codecov.io/gh/Achiraisuru/codenv-profileingest)
+[![Coverage](https://github.com/Achiraisuru/codenv-profileingest/raw/badges/coverage.svg)](https://github.com/Achiraisuru/codenv-profileingest/actions/workflows/ci.yml)
 [![Python 3.14](https://img.shields.io/badge/python-3.14-blue)](.python-version)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
