@@ -85,15 +85,12 @@ uv run python -m src.ingestion.pipeline
 uv run fastapi dev
 ```
 
-Send a question:
+To ask a question, open Swagger UI at <http://127.0.0.1:8000/docs>, expand
+`POST /api/v1/query`, select **Try it out** and execute this request body:
 
-```bash
-curl -X POST http://127.0.0.1:8000/api/v1/query \
-  -H "Content-Type: application/json" \
-  -d '{"question": "What databases does John know?"}'
+```json
+{ "question": "What databases does John know?" }
 ```
-
-Interactive API documentation is available at <http://127.0.0.1:8000/docs>.
 
 ## Configuration
 
@@ -170,14 +167,10 @@ database.
 ### Asking questions
 
 `POST /api/v1/query` returns the complete answer, as in the
-[quick start](#quick-start). To receive the answer as it is written, use the
-streaming endpoint:
-
-```bash
-curl -N -X POST http://127.0.0.1:8000/api/v1/query/stream \
-  -H "Content-Type: application/json" \
-  -d '{"question": "What projects has John built?"}'
-```
+[quick start](#quick-start). `POST /api/v1/query/stream` sends the answer as it is
+written, for display in a chat interface. Swagger UI shows a streamed answer only
+once it is complete, so use the [TypeScript client](#streaming) to see it arrive
+in parts.
 
 The [API reference](#api-reference) describes the responses and errors.
 
