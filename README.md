@@ -6,7 +6,7 @@
 chatbot to your portfolio site.**
 
 [![CI](https://github.com/Achiraisuru/codenv-profileingest/actions/workflows/ci.yml/badge.svg)](https://github.com/Achiraisuru/codenv-profileingest/actions/workflows/ci.yml)
-[![Coverage](https://codecov.io/gh/Achiraisuru/codenv-profileingest/branch/main/graph/badge.svg)](https://codecov.io/gh/Achiraisuru/codenv-profileingest)
+[![Coverage](https://codecov.io/gh/Achiraisuru/codenv-profileingest/branch/main/graph/badge.svg?token=3H2Z2F1XO2)](https://codecov.io/gh/Achiraisuru/codenv-profileingest)
 [![Python 3.14](https://img.shields.io/badge/python-3.14-blue)](.python-version)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -287,6 +287,12 @@ Vectors from different models are not comparable. After changing
 `EMBEDDING_MODEL`, update it in every environment and run the ingestion again,
 which re-embeds all files. Changing `EMBEDDING_DIMENSIONS` also requires a
 migration that clears `documents` and changes the type of `chunks.embedding`.
+
+## Contributing
+
+Contributions are welcome. Read the [contributing guide](CONTRIBUTING.md) before
+opening a pull request, and report vulnerabilities through the
+[security policy](SECURITY.md).
 
 ## License
 
