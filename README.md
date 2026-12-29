@@ -16,6 +16,27 @@ Portfolio RAG API indexes Markdown and text files in Postgres with pgvector, and
 uses Gemini to answer visitors' questions with citations. Each deployment serves
 one person's portfolio.
 
+## Table of contents
+
+- [Features](#features)
+- [Architecture](#architecture)
+- [Quick start](#quick-start)
+- [Configuration](#configuration)
+- [Usage](#usage)
+  - [Adding content](#adding-content)
+  - [Running ingestion](#running-ingestion)
+  - [Asking questions](#asking-questions)
+- [API reference](#api-reference)
+- [Deployment](#deployment)
+  - [Ingestion with GitHub Actions](#ingestion-with-github-actions)
+- [Tracing](#tracing)
+- [Security](#security)
+- [Development](#development)
+  - [Project structure](#project-structure)
+  - [Changing the embedding model](#changing-the-embedding-model)
+- [Contributing](#contributing)
+- [License](#license)
+
 ## Features
 
 - **Grounded answers:** responses are based on the portfolio and cite the
@@ -32,7 +53,7 @@ one person's portfolio.
 
 ## Architecture
 
-![Architecture: ingestion saves embedded chunks to Postgres, and the query API searches them to generate answers](docs/architecture.drawio.svg)
+![Architecture: ingestion saves embedded chunks to Postgres, and the query API searches them to generate answers, with optional tracing in Langfuse](docs/architecture.drawio.svg)
 
 Ingestion runs on demand, from the command line or GitHub Actions. The API
 handles questions only and never modifies the indexed content.
@@ -100,7 +121,9 @@ Settings are read from environment variables, or from `.env` during development.
 > On Gemini's free tier, Google may use submitted content to improve its
 > products. Enable billing before indexing personal data.
 
-## Content
+## Usage
+
+### Adding content
 
 Portfolio files can be `.md` or `.txt`, in any folder structure. Markdown is split
 at `#`, `##` and `###` headings, so give each role or project its own heading:
@@ -118,7 +141,7 @@ Built with FastAPI and PostgreSQL.
 Everything that is indexed can appear in an answer. Include only information that
 is suitable for the public.
 
-### Ingestion
+### Running ingestion
 
 ```bash
 uv run python -m src.ingestion.pipeline
@@ -140,20 +163,21 @@ database.
 > Use separate databases for `local` and `blob`. Running the pipeline against the
 > other source replaces the indexed content.
 
-### Ingestion with GitHub Actions
+### Asking questions
 
-The **Ingest portfolio** workflow indexes the files in Vercel Blob. Configure it
-under **Settings > Secrets and variables > Actions**:
+`POST /api/v1/query` returns the complete answer, as in the
+[quick start](#quick-start). To receive the answer as it is written, use the
+streaming endpoint:
 
-| Type | Names |
-| --- | --- |
-| Secrets | `GEMINI_API_KEY`, `DATABASE_URL`, `BLOB_READ_WRITE_TOKEN` |
-| Variables | `EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS` |
+```bash
+curl -N -X POST http://127.0.0.1:8000/api/v1/query/stream \
+  -H "Content-Type: application/json" \
+  -d '{"question": "What projects has John built?"}'
+```
 
-After updating the Blob store, start it from **Actions > Ingest portfolio > Run
-workflow**.
+The [API reference](#api-reference) describes the responses and errors.
 
-## API
+## API reference
 
 | Method | Path | Description |
 | --- | --- | --- |
@@ -242,9 +266,24 @@ The template is designed for [Vercel](https://vercel.com/docs/frameworks/backend
    with `ALLOWED_ORIGINS` set to the production site.
 2. Apply the migrations to the production database with
    `uv run alembic upgrade head`.
-3. Deploy, then confirm that `/health/ready` returns `200`.
+3. Upload the portfolio files to Vercel Blob, then
+   [run the ingestion](#ingestion-with-github-actions).
+4. Deploy, then confirm that `/health/ready` returns `200`.
 
-### Tracing
+### Ingestion with GitHub Actions
+
+The **Ingest portfolio** workflow indexes the files in Vercel Blob. Configure it
+under **Settings > Secrets and variables > Actions**:
+
+| Type | Names |
+| --- | --- |
+| Secrets | `GEMINI_API_KEY`, `DATABASE_URL`, `BLOB_READ_WRITE_TOKEN` |
+| Variables | `EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS` |
+
+After updating the Blob store, start it from **Actions > Ingest portfolio > Run
+workflow**.
+
+## Tracing
 
 To record questions in Langfuse, create a project and set `LANGFUSE_PUBLIC_KEY`
 and `LANGFUSE_SECRET_KEY`. Each question becomes one trace, with the sections found,
@@ -254,7 +293,7 @@ Traces are sent before the request ends, because Vercel can pause the process
 afterwards. If Langfuse is unreachable, answers still work, but requests take up to
 three seconds longer.
 
-### Security
+## Security
 
 - The query endpoints are public by design. CORS restricts browsers only, so the
   question limits are what cap usage.
