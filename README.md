@@ -1,12 +1,20 @@
-# Portfolio RAG Backend
+<div align="center">
+
+# Portfolio RAG API
+
+**A production-ready FastAPI template for adding a grounded, citation-backed AI
+chatbot to your portfolio site.**
 
 [![CI](https://github.com/Achiraisuru/codenv-profileingest/actions/workflows/ci.yml/badge.svg)](https://github.com/Achiraisuru/codenv-profileingest/actions/workflows/ci.yml)
+[![Coverage](https://codecov.io/gh/Achiraisuru/codenv-profileingest/branch/main/graph/badge.svg)](https://codecov.io/gh/Achiraisuru/codenv-profileingest)
 [![Python 3.14](https://img.shields.io/badge/python-3.14-blue)](.python-version)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-A FastAPI template for a portfolio chatbot. It indexes Markdown and text files in
-Postgres with pgvector, and uses Gemini to answer visitors' questions with
-citations. Each deployment serves one person's portfolio.
+</div>
+
+Portfolio RAG API indexes Markdown and text files in Postgres with pgvector, and
+uses Gemini to answer visitors' questions with citations. Each deployment serves
+one person's portfolio.
 
 ## Features
 
@@ -22,17 +30,7 @@ citations. Each deployment serves one person's portfolio.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    subgraph Ingestion
-        A["Vercel Blob or data/"] --> B["Clean and chunk"] --> C[Embed]
-    end
-    C --> D[("Postgres + pgvector")]
-    subgraph Query
-        E[Question] --> F[Check limits] --> G[Embed and search] --> H[Generate answer]
-    end
-    D --> G
-```
+![Architecture: ingestion saves embedded chunks to Postgres, and the query API searches them to generate answers](docs/architecture.drawio.svg)
 
 Ingestion runs on demand, from the command line or GitHub Actions. The API
 handles questions only and never modifies the indexed content.
@@ -254,6 +252,7 @@ The template is designed for [Vercel](https://vercel.com/docs/frameworks/backend
 | Task | Command |
 | --- | --- |
 | Run the tests | `uv run pytest` |
+| Measure test coverage (CI requires 80%) | `uv run pytest --cov=src --cov-report=term-missing` |
 | Lint | `uv run ruff check --fix .` |
 | Format | `uv run ruff format .` |
 | Check types | `uv run mypy` |
@@ -279,6 +278,7 @@ src/
 migrations/       Alembic migrations
 tests/            Test suite
 data/             Sample portfolio
+docs/             Architecture diagram, editable in draw.io
 ```
 
 ### Changing the embedding model
