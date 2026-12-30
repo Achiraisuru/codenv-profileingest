@@ -41,7 +41,7 @@ def test_answer_lists_only_the_sections_it_used(generate: MagicMock) -> None:
         "sources": [{"source": "about.md", "section": "Skills"}],
     }
     prompt = generate.call_args.args[1]
-    assert "[Section 1]\nPython" in prompt
+    assert '<section number="1">\nPython' in prompt
     assert "Which languages?" in prompt
 
 
