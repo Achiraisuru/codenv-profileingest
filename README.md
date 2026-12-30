@@ -55,7 +55,7 @@ person's portfolio, and you can [deploy your own](#deployment) in under 30 minut
 
 ## Architecture
 
-![Architecture: ingestion saves embedded chunks to Postgres, and the query API searches them to generate answers, with optional tracing in Langfuse](docs/architecture.drawio.svg)
+![Deployment architecture: a manually triggered GitHub Actions workflow embeds the portfolio files from Vercel Blob and saves them to Postgres, and a FastAPI app on Vercel searches them to answer visitors with the chat model](docs/architecture.png)
 
 Ingestion runs on demand, from the command line or GitHub Actions. The API
 handles questions only and never modifies the indexed content.
