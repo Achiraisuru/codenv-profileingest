@@ -44,12 +44,18 @@ works with.</answer>
 """
 
 
+def escape_tags(text: str) -> str:
+    """Stop text from opening or closing the tags that build_prompt adds."""
+    return text.replace("<", "&lt;")
+
+
 def build_prompt(question: str, results: list[SearchResult]) -> str:
     """Number the sections, so Gemini can say which ones it used."""
     sections = "\n".join(
-        f'<section number="{number}">\n{result.text}\n</section>'
+        f'<section number="{number}">\n{escape_tags(result.text)}\n</section>'
         for number, result in enumerate(results, start=1)
     )
     return (
-        f"<portfolio>\n{sections}\n</portfolio>\n\n<question>\n{question}\n</question>"
+        f"<portfolio>\n{sections}\n</portfolio>\n\n"
+        f"<question>\n{escape_tags(question)}\n</question>"
     )

@@ -20,17 +20,20 @@ person's portfolio, and you can [deploy your own](#deployment) in under 30 minut
 - [Features](#features)
 - [Architecture](#architecture)
 - [Quick start](#quick-start)
+  - [Prerequisites](#prerequisites)
+  - [Installation](#installation)
+  - [Local setup](#local-setup)
 - [Configuration](#configuration)
-- [Usage](#usage)
+- [Local development](#local-development)
   - [Adding content](#adding-content)
   - [Running ingestion](#running-ingestion)
+  - [Development commands](#development-commands)
+  - [Changing the embedding model](#changing-the-embedding-model)
 - [API reference](#api-reference)
 - [Deployment](#deployment)
   - [Ingestion with GitHub Actions](#ingestion-with-github-actions)
 - [Tracing](#tracing)
 - [Security](#security)
-- [Development](#development)
-  - [Changing the embedding model](#changing-the-embedding-model)
 - [Contributing](#contributing)
 - [License](#license)
 
@@ -43,6 +46,8 @@ person's portfolio, and you can [deploy your own](#deployment) in under 30 minut
   files are removed.
 - **Private content:** files are read from a private Vercel Blob store, or from a
   local folder during development.
+- **Guardrails:** input and output limits, citations restricted to retrieved
+  sections, and prompt rules against off-topic questions and prompt injection.
 - **Cost control:** per-visitor and daily question limits, stored in Postgres.
 - **Tracing:** optional [Langfuse](https://langfuse.com) traces with the search
   results, token usage, cost and latency of each question.
@@ -60,34 +65,61 @@ handles questions only and never modifies the indexed content.
 ### Prerequisites
 
 - [uv](https://docs.astral.sh/uv/getting-started/installation/)
-- A [Gemini API key](https://aistudio.google.com/apikey)
+- A [Gemini API key](https://aistudio.google.com/apikey). The free tier is enough to
+  try the sample portfolio. Use a paid key for personal data, because Google may use
+  free-tier content to improve its products.
 - A Postgres database with [pgvector](https://github.com/pgvector/pgvector), such
-  as [Neon](https://neon.com) or [Supabase](https://supabase.com)
+  as [Neon](https://neon.com) or [Supabase](https://supabase.com). Both have a free
+  plan.
+- For deployment, a [Vercel](https://vercel.com) account with a private
+  [Blob store](https://vercel.com/docs/vercel-blob). The free plan includes both.
 
 ### Installation
 
-Create a repository from this template, clone it, then run:
+Create a repository from this template, clone it, then install the dependencies:
 
 ```bash
 uv sync
-cp .env.example .env
 ```
 
-Set `GEMINI_API_KEY` and `DATABASE_URL` in `.env`. Then create the tables, index
-the sample portfolio and start the API:
+### Local setup
 
-```bash
-uv run alembic upgrade head
-uv run python -m src.ingestion.pipeline
-uv run fastapi dev
-```
+1. Create the environment file:
 
-To ask a question, open Swagger UI at <http://127.0.0.1:8000/docs>, expand
-`POST /api/v1/query`, select **Try it out** and execute this request body:
+   ```bash
+   cp .env.example .env
+   ```
 
-```json
-{ "question": "What databases does John know?" }
-```
+2. Set `GEMINI_API_KEY` and `DATABASE_URL` in `.env`. The other values work as they
+   are, and are described in [Configuration](#configuration).
+
+3. Create the database tables:
+
+   ```bash
+   uv run alembic upgrade head
+   ```
+
+4. Index the given sample portfolio in `data/`:
+
+   ```bash
+   uv run python -m src.ingestion.pipeline
+   ```
+
+5. Start the API:
+
+   ```bash
+   uv run fastapi dev
+   ```
+
+6. Open Swagger UI at <http://127.0.0.1:8000/docs>, expand `POST /api/v1/query`,
+   select **Try it out** and execute this request body:
+
+   ```json
+   { "question": "What databases does John know?" }
+   ```
+
+The response contains the answer and its sources. To use your own content, replace
+the sample file as described in [Adding content](#adding-content).
 
 ## Configuration
 
@@ -119,7 +151,7 @@ Settings are read from environment variables, or from `.env` during development.
 > On Supabase, set `DATABASE_URL` to the **Transaction pooler** connection string,
 > because the direct connection requires IPv6 by default.
 
-## Usage
+## Local development
 
 ### Adding content
 
@@ -160,6 +192,30 @@ database.
 > [!WARNING]
 > Use separate databases for `local` and `blob`. Running the pipeline against the
 > other source replaces the indexed content.
+
+### Development commands
+
+| Task | Command |
+| --- | --- |
+| Run the tests | `uv run pytest` |
+| Measure test coverage (CI requires 80%) | `uv run pytest --cov=src --cov-report=term-missing` |
+| Lint | `uv run ruff check --fix .` |
+| Format | `uv run ruff format .` |
+| Check types | `uv run mypy` |
+| Create a migration | `uv run alembic revision --autogenerate -m "Description"` |
+| Apply migrations | `uv run alembic upgrade head` |
+| Revert the last migration | `uv run alembic downgrade -1` |
+
+The tests use fakes for Gemini and the database, so they need no credentials. CI
+runs the tests, linting, formatting and type checks on pull requests and on pushes
+to `main`.
+
+### Changing the embedding model
+
+Vectors from different models are not comparable. After changing
+`EMBEDDING_MODEL`, update it in every environment and run the ingestion again,
+which re-embeds all files. Changing `EMBEDDING_DIMENSIONS` also requires a
+migration that clears `documents` and changes the type of `chunks.embedding`.
 
 ## API reference
 
@@ -290,30 +346,6 @@ three seconds longer.
   migrations and the app.
 - With tracing on, questions, answers and portfolio sections are sent to Langfuse.
   IP addresses are not. Mention this in the site's privacy notice.
-
-## Development
-
-| Task | Command |
-| --- | --- |
-| Run the tests | `uv run pytest` |
-| Measure test coverage (CI requires 80%) | `uv run pytest --cov=src --cov-report=term-missing` |
-| Lint | `uv run ruff check --fix .` |
-| Format | `uv run ruff format .` |
-| Check types | `uv run mypy` |
-| Create a migration | `uv run alembic revision --autogenerate -m "Description"` |
-| Apply migrations | `uv run alembic upgrade head` |
-| Revert the last migration | `uv run alembic downgrade -1` |
-
-The tests use fakes for Gemini and the database, so they need no credentials. CI
-runs the tests, linting, formatting and type checks on pull requests and on pushes
-to `main`.
-
-### Changing the embedding model
-
-Vectors from different models are not comparable. After changing
-`EMBEDDING_MODEL`, update it in every environment and run the ingestion again,
-which re-embeds all files. Changing `EMBEDDING_DIMENSIONS` also requires a
-migration that clears `documents` and changes the type of `chunks.embedding`.
 
 ## Contributing
 
