@@ -12,6 +12,7 @@ URL = "/api/v1/query"
 QUESTION = {"question": "Hello?"}
 SITE = "https://portfolio.example"
 VISITOR = limits.hash_ip("1.2.3.4")
+VISITOR_DAY = f"{VISITOR}:day"
 
 client = TestClient(app)
 
@@ -19,17 +20,18 @@ client = TestClient(app)
 @pytest.fixture
 def totals(monkeypatch: pytest.MonkeyPatch) -> dict[str, int]:
     """Replace the database with fixed totals, and Gemini with a fake answer."""
-    totals = {VISITOR: 10, "all": 500}  # exactly at both limits
+    totals = {VISITOR: 10, VISITOR_DAY: 50, "all": 500}  # exactly at each limit
     monkeypatch.setattr(limits, "SessionLocal", MagicMock())
     monkeypatch.setattr(limits, "add_question", lambda session, key, start: totals[key])
     monkeypatch.setattr(
-        query, "answer_question", lambda text: QueryResponse(answer="Hi", sources=[])
+        query, "answer_question", lambda *args: QueryResponse(answer="Hi", sources=[])
     )
     return totals
 
 
 @pytest.mark.parametrize(
-    ("over_limit", "status_code"), [(None, 200), (VISITOR, 429), ("all", 429)]
+    ("over_limit", "status_code"),
+    [(None, 200), (VISITOR, 429), (VISITOR_DAY, 429), ("all", 429)],
 )
 def test_question_limits(
     totals: dict[str, int], over_limit: str | None, status_code: int

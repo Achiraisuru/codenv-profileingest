@@ -16,6 +16,7 @@ class ChatSettings(BaseSettings):
 
     # Question limits, which also cap the Gemini cost
     questions_per_minute: PositiveInt = 10  # for each visitor
+    questions_per_visitor_per_day: PositiveInt = 50
     questions_per_day: PositiveInt = 500  # for all visitors together
 
     # Hides visitor IPs in the database. Required, so real IPs are never stored

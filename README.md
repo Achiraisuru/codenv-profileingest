@@ -42,13 +42,16 @@ person's portfolio, and you can [deploy your own](#deployment) in under 30 minut
 - **Grounded answers:** responses are based on the portfolio and cite the
   sections used.
 - **Streaming:** answers are available as JSON or Server-Sent Events.
+- **Follow-up questions:** the website can send recent exchanges with each question,
+  and the API stores none of them.
 - **Incremental ingestion:** only new and changed files are embedded, and deleted
   files are removed.
 - **Private content:** files are read from a private Vercel Blob store, or from a
   local folder during development.
 - **Guardrails:** input and output limits, citations restricted to retrieved
   sections, and prompt rules against off-topic questions and prompt injection.
-- **Cost control:** per-visitor and daily question limits, stored in Postgres.
+- **Cost control:** question limits per visitor and across all visitors, stored in
+  Postgres.
 - **Tracing:** optional [Langfuse](https://langfuse.com) traces with the search
   results, token usage, cost and latency of each question.
 - **Tooling:** Alembic migrations, Ruff, strict mypy, pytest and GitHub Actions.
@@ -142,8 +145,9 @@ Settings are read from environment variables, or from `.env` during development.
 | `SOURCE_TYPE` | `local` | Content source: `local` (`data/`) or `blob` (Vercel Blob) |
 | `BLOB_READ_WRITE_TOKEN` | Required if `SOURCE_TYPE` is `blob` | Vercel Blob read-write token |
 | `ALLOWED_ORIGINS` | `[]` | JSON list of origins allowed by CORS, such as `["https://example.com"]` |
-| `QUESTIONS_PER_MINUTE` | `10` | Question limit per visitor |
-| `QUESTIONS_PER_DAY` | `500` | Question limit across all visitors |
+| `QUESTIONS_PER_MINUTE` | `10` | Question limit per visitor, per minute |
+| `QUESTIONS_PER_VISITOR_PER_DAY` | `50` | Question limit per visitor, per day (UTC) |
+| `QUESTIONS_PER_DAY` | `500` | Question limit across all visitors, per day (UTC) |
 | `IP_HASH_KEY` | Required by the API | Secret that hides visitor IP addresses, at least 32 characters |
 | `LANGFUSE_PUBLIC_KEY` | None | Langfuse public key. Tracing is off without both keys |
 | `LANGFUSE_SECRET_KEY` | None | Langfuse secret key |
@@ -240,6 +244,25 @@ Both query endpoints accept a question of up to 500 characters:
 { "question": "What databases does John know?" }
 ```
 
+### Follow-up questions
+
+The API does not remember earlier questions. To support follow-ups, send up to three
+recent exchanges in `history`, oldest first:
+
+```json
+{
+  "question": "Which database does the first one use?",
+  "history": [
+    {
+      "question": "What projects has John built?",
+      "answer": "John built a task management API and a personal finance tracker."
+    }
+  ]
+}
+```
+
+Each earlier question can have up to 500 characters, and each answer up to 6,000.
+
 ### Response
 
 ```json
@@ -268,11 +291,17 @@ Both query endpoints accept a question of up to 500 characters:
 <summary>TypeScript client</summary>
 
 ```ts
-async function askStream(question: string, onText: (text: string) => void) {
+type Exchange = { question: string; answer: string };
+
+async function askStream(
+  question: string,
+  history: Exchange[], // use [] for the first question
+  onText: (text: string) => void,
+) {
   const response = await fetch(`${API_URL}/api/v1/query/stream`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question }),
+    body: JSON.stringify({ question, history: history.slice(-3) }),
   });
   if (!response.ok || !response.body) throw new Error(`Status ${response.status}`);
 
@@ -296,13 +325,26 @@ async function askStream(question: string, onText: (text: string) => void) {
 }
 ```
 
+Add each complete answer to the history, so the next question can refer to it:
+
+```ts
+const history: Exchange[] = [];
+
+async function ask(question: string) {
+  let answer = "";
+  const sources = await askStream(question, history, (text) => (answer += text));
+  history.push({ question, answer });
+  return { answer, sources };
+}
+```
+
 </details>
 
 ### Errors
 
 | Status | Cause |
 | --- | --- |
-| `422` | The question is empty or too long |
+| `422` | The question is empty or too long, or `history` is invalid |
 | `429` | A question limit was reached. `Retry-After` contains the wait in seconds |
 | `503` | Gemini or the database is unavailable |
 
@@ -347,14 +389,18 @@ three seconds longer.
   question limits are what cap usage.
 - Visitors are identified by the `x-forwarded-for` header, which Vercel
   overwrites. On other platforms, make sure that clients cannot set it.
+- Visitors who share an IP address, such as in an office, also share the per-visitor
+  limits.
 - Visitor IP addresses are stored only as keyed hashes (HMAC-SHA256) for rate
   limiting, and deleted when the first question of the next day (UTC) arrives.
   Changing `IP_HASH_KEY` resets the per-visitor counts.
 - The migrations enable row-level security without policies, so public APIs such as
   Supabase's Data API cannot read the tables. Use the same database role for the
   migrations and the app.
-- With tracing on, questions, answers and portfolio sections are sent to Langfuse.
-  IP addresses are not. Mention this in the site's privacy notice.
+- `history` comes from the browser, so a visitor can change it. The prompt treats it
+  as untrusted, and not as a source of facts.
+- With tracing on, questions, answers, `history` and portfolio sections are sent to
+  Langfuse. IP addresses are not. Mention this in the site's privacy notice.
 
 ## Contributing
 

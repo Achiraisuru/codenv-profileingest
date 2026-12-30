@@ -41,7 +41,7 @@ def query(body: QueryRequest, request: Request) -> QueryResponse:
     """Answer a question about the portfolio."""
     with hide_error_details():
         check_question_limits(request)
-        return answer_question(body.question)
+        return answer_question(body.question, body.history)
 
 
 def format_event(name: str, data: object) -> str:
@@ -74,7 +74,7 @@ def query_stream(body: QueryRequest, request: Request) -> StreamingResponse:
     """
     with hide_error_details():
         check_question_limits(request)
-        parts = stream_question(body.question)
+        parts = stream_question(body.question, body.history)
         # Wait for the first part, so that early errors still return a 503
         first = next(parts)
 

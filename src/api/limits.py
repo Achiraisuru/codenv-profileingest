@@ -35,20 +35,31 @@ def check_question_limits(request: Request) -> None:
     minute = now.replace(second=0, microsecond=0)
     day = minute.replace(hour=0, minute=0)
 
+    tomorrow = day + timedelta(days=1) - now
+    visitor = hash_ip(get_visitor_ip(request))
+
     # Raising an error undoes the count, so refused questions do not use up the day
     with SessionLocal.begin() as session:
-        visitor_total = add_question(session, hash_ip(get_visitor_ip(request)), minute)
+        visitor_total = add_question(session, visitor, minute)
         if visitor_total > chat_settings.questions_per_minute:
             raise too_many_questions(
                 "Too many questions. Try again in a minute.",
                 minute + timedelta(minutes=1) - now,
             )
 
+        # Its own key, because the first minute of the day starts when the day does
+        visitor_day_total = add_question(session, f"{visitor}:day", day)
+        if visitor_day_total > chat_settings.questions_per_visitor_per_day:
+            raise too_many_questions(
+                "You have reached your daily question limit. Try again tomorrow.",
+                tomorrow,
+            )
+
         day_total = add_question(session, "all", day)
         if day_total > chat_settings.questions_per_day:
             raise too_many_questions(
                 "The daily question limit is reached. Try again tomorrow.",
-                day + timedelta(days=1) - now,
+                tomorrow,
             )
         if day_total == 1:
             delete_counts_before(session, day)
