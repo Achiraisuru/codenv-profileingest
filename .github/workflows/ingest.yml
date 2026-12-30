@@ -1,4 +1,4 @@
-name: Ingest portfolio
+name: Ingest portfolio content
 
 on:
   workflow_dispatch: # adds the "Run workflow" button
