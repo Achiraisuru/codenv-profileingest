@@ -11,6 +11,7 @@ from src.schemas.query import QueryResponse
 URL = "/api/v1/query"
 QUESTION = {"question": "Hello?"}
 SITE = "https://portfolio.example"
+VISITOR = limits.hash_ip("1.2.3.4")
 
 client = TestClient(app)
 
@@ -18,7 +19,7 @@ client = TestClient(app)
 @pytest.fixture
 def totals(monkeypatch: pytest.MonkeyPatch) -> dict[str, int]:
     """Replace the database with fixed totals, and Gemini with a fake answer."""
-    totals = {"1.2.3.4": 10, "all": 500}  # exactly at both limits
+    totals = {VISITOR: 10, "all": 500}  # exactly at both limits
     monkeypatch.setattr(limits, "SessionLocal", MagicMock())
     monkeypatch.setattr(limits, "add_question", lambda session, key, start: totals[key])
     monkeypatch.setattr(
@@ -28,7 +29,7 @@ def totals(monkeypatch: pytest.MonkeyPatch) -> dict[str, int]:
 
 
 @pytest.mark.parametrize(
-    ("over_limit", "status_code"), [(None, 200), ("1.2.3.4", 429), ("all", 429)]
+    ("over_limit", "status_code"), [(None, 200), (VISITOR, 429), ("all", 429)]
 )
 def test_question_limits(
     totals: dict[str, int], over_limit: str | None, status_code: int
@@ -44,6 +45,12 @@ def test_question_limits(
     assert ("Retry-After" in response.headers) == (status_code == 429)
     # Without this header, the browser hides the response from the website
     assert response.headers["access-control-allow-origin"] == SITE
+
+
+def test_ip_is_hidden_but_countable() -> None:
+    assert "1.2.3.4" not in VISITOR
+    assert limits.hash_ip("1.2.3.4") == VISITOR
+    assert limits.hash_ip("1.2.3.5") != VISITOR
 
 
 def test_other_websites_are_not_allowed() -> None:

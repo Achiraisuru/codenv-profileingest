@@ -10,6 +10,7 @@ os.environ.update(
     ALLOWED_ORIGINS='["https://portfolio.example"]',
     QUESTIONS_PER_MINUTE="10",
     QUESTIONS_PER_DAY="500",
+    IP_HASH_KEY="test-key-with-at-least-32-characters",
     LANGFUSE_PUBLIC_KEY="",
     LANGFUSE_SECRET_KEY="",
 )

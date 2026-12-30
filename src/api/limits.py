@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, Request, status
@@ -11,6 +13,12 @@ def get_visitor_ip(request: Request) -> str:
     """Read the visitor's IP. Vercel sets this header, so it cannot be faked."""
     client = request.client.host if request.client else "unknown"
     return request.headers.get("x-forwarded-for", client)
+
+
+def hash_ip(ip: str) -> str:
+    """Hide an IP, but give the same result each time, so it can be counted."""
+    key = chat_settings.ip_hash_key.get_secret_value()
+    return hmac.new(key.encode(), ip.encode(), hashlib.sha256).hexdigest()
 
 
 def too_many_questions(message: str, retry_after: timedelta) -> HTTPException:
@@ -29,7 +37,7 @@ def check_question_limits(request: Request) -> None:
 
     # Raising an error undoes the count, so refused questions do not use up the day
     with SessionLocal.begin() as session:
-        visitor_total = add_question(session, get_visitor_ip(request), minute)
+        visitor_total = add_question(session, hash_ip(get_visitor_ip(request)), minute)
         if visitor_total > chat_settings.questions_per_minute:
             raise too_many_questions(
                 "Too many questions. Try again in a minute.",

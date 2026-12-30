@@ -1,6 +1,6 @@
 from typing import Self
 
-from pydantic import PositiveInt, SecretStr, model_validator
+from pydantic import Field, PositiveInt, SecretStr, model_validator
 from pydantic_settings import BaseSettings
 
 from src.core.config import Settings
@@ -17,6 +17,9 @@ class ChatSettings(BaseSettings):
     # Question limits, which also cap the Gemini cost
     questions_per_minute: PositiveInt = 10  # for each visitor
     questions_per_day: PositiveInt = 500  # for all visitors together
+
+    # Hides visitor IPs in the database. Required, so real IPs are never stored
+    ip_hash_key: SecretStr = Field(min_length=32)
 
     # Langfuse records each question when both keys are set
     langfuse_public_key: str | None = None

@@ -90,8 +90,15 @@ uv sync
    cp .env.example .env
    ```
 
-2. Set `GEMINI_API_KEY` and `DATABASE_URL` in `.env`. The other values work as they
-   are, and are described in [Configuration](#configuration).
+2. Set `GEMINI_API_KEY`, `DATABASE_URL` and `IP_HASH_KEY` in `.env`. Create the
+   `IP_HASH_KEY` with:
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+   The other values work as they are, and are described in
+   [Configuration](#configuration).
 
 3. Create the database tables:
 
@@ -137,6 +144,7 @@ Settings are read from environment variables, or from `.env` during development.
 | `ALLOWED_ORIGINS` | `[]` | JSON list of origins allowed by CORS, such as `["https://example.com"]` |
 | `QUESTIONS_PER_MINUTE` | `10` | Question limit per visitor |
 | `QUESTIONS_PER_DAY` | `500` | Question limit across all visitors |
+| `IP_HASH_KEY` | Required by the API | Secret that hides visitor IP addresses, at least 32 characters |
 | `LANGFUSE_PUBLIC_KEY` | None | Langfuse public key. Tracing is off without both keys |
 | `LANGFUSE_SECRET_KEY` | None | Langfuse secret key |
 | `LANGFUSE_BASE_URL` | `https://cloud.langfuse.com` | Langfuse region or self-hosted URL |
@@ -339,8 +347,9 @@ three seconds longer.
   question limits are what cap usage.
 - Visitors are identified by the `x-forwarded-for` header, which Vercel
   overwrites. On other platforms, make sure that clients cannot set it.
-- Visitor IP addresses are stored for rate limiting, and deleted when the first
-  question of the next day (UTC) arrives.
+- Visitor IP addresses are stored only as keyed hashes (HMAC-SHA256) for rate
+  limiting, and deleted when the first question of the next day (UTC) arrives.
+  Changing `IP_HASH_KEY` resets the per-visitor counts.
 - The migrations enable row-level security without policies, so public APIs such as
   Supabase's Data API cannot read the tables. Use the same database role for the
   migrations and the app.
