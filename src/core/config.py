@@ -18,7 +18,7 @@ class Settings(BaseSettings):
 
     data_dir: Path = PROJECT_ROOT / "data"
 
-    allowed_extensions: frozenset[str] = frozenset({".md", ".txt"})
+    allowed_extensions: frozenset[str] = frozenset({".md"})
 
     # Gemini: used for embeddings and answers
     gemini_api_key: SecretStr

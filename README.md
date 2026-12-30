@@ -11,10 +11,9 @@
 
 </div>
 
-Portfolio RAG API indexes Markdown and text files in Postgres with pgvector, and
-uses Gemini to answer visitors' questions with citations. Each deployment serves
-one person's portfolio, and you can [deploy your own](#deployment) in under 30
-minutes.
+Portfolio RAG API indexes Markdown files in Postgres with pgvector, and uses
+Gemini to answer visitors' questions with citations. Each deployment serves one
+person's portfolio, and you can [deploy your own](#deployment) in under 30 minutes.
 
 ## Table of contents
 
@@ -25,14 +24,12 @@ minutes.
 - [Usage](#usage)
   - [Adding content](#adding-content)
   - [Running ingestion](#running-ingestion)
-  - [Asking questions](#asking-questions)
 - [API reference](#api-reference)
 - [Deployment](#deployment)
   - [Ingestion with GitHub Actions](#ingestion-with-github-actions)
 - [Tracing](#tracing)
 - [Security](#security)
 - [Development](#development)
-  - [Project structure](#project-structure)
   - [Changing the embedding model](#changing-the-embedding-model)
 - [Contributing](#contributing)
 - [License](#license)
@@ -104,7 +101,7 @@ Settings are read from environment variables, or from `.env` during development.
 | `EMBEDDING_DIMENSIONS` | Required | Vector size, `1536` |
 | `CHAT_MODEL` | Required by the API | Model that generates answers, such as `gemini-3.5-flash-lite` |
 | `SOURCE_TYPE` | `local` | Content source: `local` (`data/`) or `blob` (Vercel Blob) |
-| `BLOB_READ_WRITE_TOKEN` | Required for `blob` | Vercel Blob read-write token |
+| `BLOB_READ_WRITE_TOKEN` | Required if `SOURCE_TYPE` is `blob` | Vercel Blob read-write token |
 | `ALLOWED_ORIGINS` | `[]` | JSON list of origins allowed by CORS, such as `["https://example.com"]` |
 | `QUESTIONS_PER_MINUTE` | `10` | Question limit per visitor |
 | `QUESTIONS_PER_DAY` | `500` | Question limit across all visitors |
@@ -126,7 +123,7 @@ Settings are read from environment variables, or from `.env` during development.
 
 ### Adding content
 
-Portfolio files can be `.md` or `.txt`, in any folder structure. Markdown is split
+Portfolio files must be Markdown (`.md`), in any folder structure. They are split
 at `#`, `##` and `###` headings, so give each role or project its own heading:
 
 ```markdown
@@ -163,16 +160,6 @@ database.
 > [!WARNING]
 > Use separate databases for `local` and `blob`. Running the pipeline against the
 > other source replaces the indexed content.
-
-### Asking questions
-
-`POST /api/v1/query` returns the complete answer, as in the
-[quick start](#quick-start). `POST /api/v1/query/stream` sends the answer as it is
-written, for display in a chat interface. Swagger UI shows a streamed answer only
-once it is complete, so use the [TypeScript client](#streaming) to see it arrive
-in parts.
-
-The [API reference](#api-reference) describes the responses and errors.
 
 ## API reference
 
@@ -320,23 +307,6 @@ three seconds longer.
 The tests use fakes for Gemini and the database, so they need no credentials. CI
 runs the tests, linting, formatting and type checks on pull requests and on pushes
 to `main`.
-
-### Project structure
-
-```text
-src/
-├── api/          Routes and question limits
-├── core/         Configuration and logging
-├── db/           Models, sessions and queries
-├── ingestion/    Loading, cleaning, chunking and synchronisation
-├── providers/    Gemini and Langfuse clients
-├── rag/          Retrieval and answer generation
-└── schemas/      Request, response and domain models
-migrations/       Alembic migrations
-tests/            Test suite
-data/             Sample portfolio
-docs/             Architecture diagram, editable in draw.io
-```
 
 ### Changing the embedding model
 
